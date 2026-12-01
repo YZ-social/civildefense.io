@@ -8,17 +8,21 @@ import { resolve } from './dirname.js';
 import { MAJORS } from '@axona/protocol';
 
 const logicalCores = availableParallelism();
+function splitSpace(arg) { // Handle space-delimited strings
+  return arg.flatMap((item) => String(item).split(' '));
+}
 
 const argv = yargs(hideBin(process.argv))
       .usage(`Start an http server for Alert and with nPortals nodes to connect through. Model description "${cpus()[0].model}", ${logicalCores} logical cores.`)
+      .env('CIVIL')
       .option('regions', {
-	type: 'string', array: true,
+	type: 'string', array: true, coerce: splitSpace,
 	default: [],
 	description: "If non-empty, place perRegionCount in each of the enumerated regions UNLESS the region is folded in to a specified region."
       })
       .option('perRegionCount', {
 	type: 'number',
-	default: 1,
+	default: 3,
 	description: "If regions or regionsStart is used, specifies how many portals should be in each region."
       })
       .option('regionsStart', {
@@ -27,14 +31,14 @@ const argv = yargs(hideBin(process.argv))
 	description: "If non-empty, place each of the nPortals in successive regions (excluding folded or excludedRegionFromSeries) starting with the specified HEX region. Ignored if regions is specified."
       })
       .option('excludedRegions', {
-	type: 'string', array: true,
+	type: 'string', array: true, coerce: splitSpace,
 	default: [],
 	description: "If regionsStart is used, the ordered list of regions to occupy is the list of canonical regions less these, specified in HEX. Ignored if regions is specified."
       })
       .option('nPortals', {
 	alias: 'p',
 	type: 'number',
-	default: process.env.PORTALS ? parseInt(process.env.PORTALS) : Math.max(2, logicalCores - 3),
+	default: Math.max(2, logicalCores - 1),
 	description: "The number of steady nodes that handle initial connections. Ignored if regions is specified."
       })
       .option('bridgeUrl', {
@@ -47,11 +51,11 @@ const argv = yargs(hideBin(process.argv))
 	default: 3000,
 	description: "Port for the server to listen on."
       })
-      .option('announce', {
-	type: 'boolean',
-	default: false,
-	description: "Announce our availability on the DHT, so that other nodes can enter through us if their original portal goes down."
-      })
+      // .option('announce', {
+      // 	type: 'boolean',
+      // 	default: false,
+      // 	description: "Announce our availability on the DHT, so that other nodes can enter through us if their original portal goes down."
+      // })
       .option('spacing', {
 	type: 'number',
 	default: 3,
@@ -69,6 +73,7 @@ const argv = yargs(hideBin(process.argv))
 	default: false,
 	description: "Run with verbose logging."
       })
+      .strict()
       .parse();
 
 const log = argv.info && ((...rest) => console.log(new Date(), ...rest));
@@ -97,8 +102,9 @@ if (cluster.isPrimary) { // Parent process with portal webserver through which c
   const express = (await import('express')).default;
   const logger = (await import('morgan')).default;
   const { configureWebsocket } = await import('./websocket.js');
+  const settledTitle = 'yz.social';
 
-  process.title = 'yz.social';
+  process.title = `${settledTitle}-starting`;
   const app = express();
   app.use(logger(':date[iso] :status :method :url :res[content-length] - :response-time ms'));
   const server = http.createServer(app);
@@ -134,7 +140,6 @@ if (cluster.isPrimary) { // Parent process with portal webserver through which c
   // This could also be done with the vhost npm package, or with a front end.
   app.use((req, res, next) => {
     if (!req.url.startsWith('/app') && !req.url.startsWith('/about')) {
-      console.log('rewrite', req.url);
       if (req.hostname.startsWith('app.')) req.url = '/app' + req.url;
       else req.url = '/about' + req.url;
     }
@@ -158,10 +163,17 @@ if (cluster.isPrimary) { // Parent process with portal webserver through which c
   server.listen(argv.port);
   log(`Listening on ${argv.port} and starting ${nPortals} nodes on ${logicalCores} ${cpus()[0].model} logical cores.`);
   for (let i = 0; i < nPortals; i++) {
-    cluster.fork();
+    const worker = cluster.fork();
+    function checkReady(tag) {
+      worker.tag = tag;
+      const readyCount = Object.values(cluster.workers).reduce((count, worker) => worker.tag ? count + 1 : count, 0);
+      if (readyCount < nPortals) return;
+      process.title = `${settledTitle}-running`;
+      log(process.title);
+    }
+    worker.on('message', checkReady);
     await delay(); // Number chosen to give an unspikey rise in packets/s.
   }
-  log(process.title, 'RUNNING.');
   async function shutdown(signal) { // Leave the network politely.
     const seconds = (1 + nPortals) * argv.spacing;
     log(process.title, 'shutting down', argv.nPortals, 'nodes on', signal);
@@ -195,6 +207,7 @@ if (cluster.isPrimary) { // Parent process with portal webserver through which c
     debugLogger: debug
   });
   process.title = 'axona-' + network.nodeIdentity.id;
+  process.send(network.nodeIdentity.id);
   let update = argv.verbose && setInterval(() => {
     network.debug(network.peer.health());
   }, 30e3);
