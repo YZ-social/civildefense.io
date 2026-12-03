@@ -17,7 +17,7 @@ const argv = yargs(hideBin(process.argv))
       .env('CIVIL')
       .option('regions', {
 	type: 'string', array: true, coerce: splitSpace,
-	default: [],
+	default: process.env.REGIONS_ARRAY || [],
 	description: "If non-empty, place perRegionCount in each of the enumerated regions UNLESS the region is folded in to a specified region."
       })
       .option('perRegionCount', {

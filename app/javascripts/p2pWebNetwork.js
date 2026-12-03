@@ -235,7 +235,7 @@ export class P2PWebNetwork {
     return this.peer.unhost();
   }
   // Mostly internal stuff.
-  static regionCode(lat, lng) { // Answer containing region code.
+  static regionCode(lat, lng) { // Answer containing region bignum code.
     return geoCellId(lat, lng);
   }
   static regionCenter(regionCode) { // {lat, lng} of center of regionCode
