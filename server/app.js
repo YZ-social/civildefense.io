@@ -46,6 +46,11 @@ const argv = yargs(hideBin(process.argv))
 	default: process.env.BRIDGE_URL || 'wss://bridge.axona.net',
 	description: "The base URL of the portal server through which to bootstrap."
       })
+      .option('detachedNetwork', {
+	type: 'boolean',
+	default: process.env.BRIDGE_DIRECTORY === 'off',
+	description: "If true, then the first host node created will be created with no connection to any other node than the bridge."
+      })
       .option('port', {
 	type: 'number',
 	default: 3000,
@@ -204,7 +209,8 @@ if (cluster.isPrimary) { // Parent process with portal webserver through which c
     location: region ? geoCellCenter(parseInt(region)) : location,
     bridgeUrl: argv.bridgeUrl,
     infoLogger: log,
-    debugLogger: debug
+    debugLogger: debug,
+    allowBridgeOnly: (cluster.worker.id === 1) && argv.detachedNetwork
   });
   process.title = 'axona-' + network.nodeIdentity.id;
   process.send(network.nodeIdentity.id);

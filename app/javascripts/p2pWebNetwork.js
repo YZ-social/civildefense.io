@@ -32,6 +32,7 @@ export class P2PWebNetwork {
 			(globalThis.location?.origin.replace(/^http/, 'ws') ||
 			 'ws://localhost:3000')) ||
 		       'wss://bridge.axona.net',
+		       ...rest
 		      } = {}) {
     // Promise a ready-to-use network peer.
     location = await location;
@@ -44,7 +45,8 @@ export class P2PWebNetwork {
       location,
       onDisconnect: network.detached,
       allowBridgeOnly: bridgeUrl.includes('localhost'),
-      author: false
+      author: false,
+      ...rest
     });
     infoLogger ||= null;
     debugLogger ||= null;
