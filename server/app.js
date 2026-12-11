@@ -8,8 +8,8 @@ import { resolve } from './dirname.js';
 import { MAJORS } from '@axona/protocol';
 
 const logicalCores = availableParallelism();
-function splitSpace(arg) { // Handle space-delimited strings
-  return arg.flatMap((item) => String(item).split(' '));
+function splitSpace(arg) { // Handle space- or comma-delimited strings
+  return arg.flatMap((item) => String(item).split(/[\s,]/));
 }
 
 const argv = yargs(hideBin(process.argv))
