@@ -208,7 +208,11 @@ export class P2PWebNetwork {
 	}
 	handler({...message, agent: signerPubkey, tag: msgId, topic, ts});
       };
-      return await this.peer.sub(topic, callback, {since, pushData, pushId});
+      return await this.peer.sub(topic, callback, {since, pushData, pushId})
+	.catch(error => {
+	  if (error.message.includes('no nodes found in region')) console.warn(error.message, error.stack);
+	  else throw error;
+	});
     } else {
       return this.peer.unsub(topic, {pushId}); // See ticket ref'd above, altough topicId will have to be derived in this case.
     }
