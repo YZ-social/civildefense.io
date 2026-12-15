@@ -31,7 +31,7 @@ export class P2PWebNetwork {
 		       ((dht <= 0) && // fixme remove when we host bridges
 			(globalThis.location?.origin.replace(/^http/, 'ws') ||
 			 'ws://localhost:3000')) ||
-		       'wss://bridge.axona.net',
+		       'wss://bridge.civildefense.io',
 		       ...rest
 		      } = {}) {
     // Promise a ready-to-use network peer.
