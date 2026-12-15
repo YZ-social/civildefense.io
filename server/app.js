@@ -43,7 +43,7 @@ const argv = yargs(hideBin(process.argv))
       })
       .option('bridgeUrl', {
 	type: 'string',
-	default: process.env.BRIDGE_URL || 'wss://bridge.axona.net',
+	default: process.env.BRIDGE_URL || 'wss://bridge.civildefense.io',
 	description: "The base URL of the portal server through which to bootstrap."
       })
       .option('detachedNetwork', {
@@ -181,7 +181,7 @@ if (cluster.isPrimary) { // Parent process with portal webserver through which c
   }
   async function shutdown(signal) { // Leave the network politely.
     const seconds = (1 + nPortals) * argv.spacing;
-    log(process.title, 'shutting down', argv.nPortals, 'nodes on', signal);
+    log(process.title, 'shutting down', nPortals, 'nodes on', signal);
     // On SIGINT, the subprocesses will receive SIGINT and shut down politely.
     // ON SIGTERM, they will not.
     if (signal === 'SIGINT') await delay(seconds * 1e3);
