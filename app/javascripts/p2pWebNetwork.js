@@ -44,8 +44,9 @@ export class P2PWebNetwork {
       bridge: bridgeUrl,
       location,
       onDisconnect: network.detached,
-      allowBridgeOnly: bridgeUrl.includes('localhost'),
+      allowBridgeOnly: globalThis.process && bridgeUrl.includes('localhost'),
       author: false,
+      ready: { minPeers: 1, timeoutMs: 8000 },
       ...rest
     });
     infoLogger ||= null;
